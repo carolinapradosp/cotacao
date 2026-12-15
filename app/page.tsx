@@ -9,7 +9,10 @@ export default async function Home({
   searchParams: Promise<{ erro?: string }>;
 }) {
   const usuario = await perfil();
-  if (usuario) return <PainelComercial nome={usuario.nome} />;
+  if (usuario)
+    return (
+      <PainelComercial nome={usuario.nome} admin={usuario.papel === "admin"} />
+    );
   const { erro } = await searchParams;
   const pronto = process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY;
   return (

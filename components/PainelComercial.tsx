@@ -1,4 +1,5 @@
 "use client";
+import Configuracoes from "./admin/Configuracoes";
 import Dashboard from "./Dashboard";
 import type { Etapa } from "@/lib/funil";
 import Funil from "./Funil";
@@ -10,6 +11,7 @@ import {
   Menu,
   X,
   LayoutDashboard,
+  Settings,
   BookOpen,
   History,
   Columns3,
@@ -31,6 +33,7 @@ const secoes = [
   "Rascunhos",
   "Histórico",
   "Funil",
+  "Configurações",
   "Guia rápido",
 ];
 const icones = [
@@ -39,10 +42,18 @@ const icones = [
   FolderOpen,
   History,
   Columns3,
+  Settings,
   BookOpen,
 ];
 
-export default function PainelComercial({ nome }: { nome: string }) {
+export default function PainelComercial({
+  nome,
+  admin,
+}: {
+  nome: string;
+  admin: boolean;
+}) {
+  const [sujo, alterar] = useState(false);
   const [aba, abrir] = useState(0);
   const [recolhido, recolher] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
@@ -52,6 +63,10 @@ export default function PainelComercial({ nome }: { nome: string }) {
   const [etapa, selecionar] = useState<Etapa | undefined>();
   const [iniciado, iniciar] = useState(false);
   function navegar(i: number, filtro?: Etapa) {
+    if (aba === 5 && i !== 5 && sujo) {
+      if (!confirm("Sair sem salvar alterações?")) return;
+      alterar(false);
+    }
     if (i === 1) iniciar(true);
     selecionar(filtro);
     menu.current?.close();
@@ -60,7 +75,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
   }
   function barra(compacta: boolean) {
     return (
-      <div className="flex h-full flex-col bg-navy text-white">
+      <div className="flex h-full flex-col overflow-y-auto bg-navy text-white">
         <div className="flex h-24 items-center justify-between px-6">
           {compacta ? (
             <ShieldCheck className="text-teal-300" />
@@ -85,6 +100,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
             </p>
           )}
           {secoes.map((s, i) => {
+            if (i === 5 && !admin) return null;
             const Icon = icones[i];
             return (
               <button
@@ -95,7 +111,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
                 onClick={() => navegar(i)}
                 className={[
                   "flex min-h-12 items-center gap-3 rounded-lg px-4 text-sm font-medium",
-                  i === 5 ? "mt-auto mb-6" : "",
+                  i === 6 ? "mt-auto mb-6" : "",
                   aba === i
                     ? "bg-[#1b3b60] text-white"
                     : "text-slate-300 hover:bg-white/10",
@@ -266,7 +282,8 @@ export default function PainelComercial({ nome }: { nome: string }) {
           )}
           {aba === 3 && <Historico />}
           {aba === 4 && <Funil filtroInicial={etapa} />}
-          {aba === 5 && (
+          {aba === 5 && admin && <Configuracoes alterar={alterar} />}
+          {aba === 6 && (
             <section className="panel mt-6 space-y-5 p-7 leading-relaxed">
               <h2 className="text-xl font-semibold">
                 Como preparar uma negociação
