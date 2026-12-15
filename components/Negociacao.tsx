@@ -1,4 +1,6 @@
-import { useState } from "react";
+import ConsultaFipe from "./ConsultaFipe";
+import Planos, { type Simulacao } from "./Planos";
+import { useEffect, useState } from "react";
 import {
   UserRound,
   CarFront,
@@ -11,6 +13,8 @@ import {
 } from "lucide-react";
 const vazio = {
   id: "",
+  data: "",
+  base: "",
   nome: "",
   celular: "",
   email: "",
@@ -22,7 +26,7 @@ const vazio = {
   uf: "",
   fipe: "",
 };
-export type Dados = typeof vazio;
+export type Dados = typeof vazio & { simulacao?: Simulacao };
 const campos = {
   nome: "Nome completo",
   celular: "Celular",
@@ -48,8 +52,46 @@ export default function Negociacao({
   inicial: Dados | null;
   guardar: (d: Dados) => void;
 }) {
-  const [d, set] = useState(inicial ?? vazio);
+  const [d, set] = useState<Dados>(inicial ?? vazio);
   const [passo, ir] = useState(0);
+  const [bases, opcoes] = useState<{ id: string; nome: string }[]>([]);
+  const [falha, avisar] = useState("");
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch("/api/cotacao", { signal: ctrl.signal })
+      .then((res) => res.json())
+      .then((json) => {
+        if (ctrl.signal.aborted) return;
+        if (!json.bases) {
+          avisar(
+            json.codigo === "acesso_restrito"
+              ? "Use npm run dev para fazer simulações locais."
+              : "Confira data/dados.json e reinicie o servidor.",
+          );
+          return;
+        }
+        opcoes(json.bases);
+        set((prev) => ({ ...prev, data: prev.data || json.hoje }));
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted)
+          avisar("Não foi possível carregar as bases. Reabra a página.");
+      });
+    return () => ctrl.abort();
+  }, []);
+  if (passo === 3)
+    return (
+      <Planos
+        dados={d}
+        voltar={(simulacao) => {
+          set({ ...d, simulacao });
+          mudar(2);
+        }}
+        guardar={(simulacao) =>
+          guardar({ ...d, simulacao, id: d.id || crypto.randomUUID() })
+        }
+      />
+    );
   const Icon = icones[passo];
   function mudar(n: number) {
     ir(n);
@@ -71,7 +113,9 @@ export default function Negociacao({
           value={d[k]}
           pattern=".*\S.*"
           {...props}
-          onChange={(e) => set({ ...d, [k]: e.target.value })}
+          onChange={(e) =>
+            set({ ...d, simulacao: undefined, [k]: e.target.value })
+          }
         />
       </label>
     );
@@ -84,7 +128,16 @@ export default function Negociacao({
           required
           className="field"
           value={d[k]}
-          onChange={(e) => set({ ...d, [k]: e.target.value })}
+          onChange={(e) =>
+            set({
+              ...d,
+              simulacao: undefined,
+              ...(k === "tipo"
+                ? { marca: "", modelo: "", ano: "", fipe: "" }
+                : {}),
+              [k]: e.target.value,
+            })
+          }
         >
           <option value="" disabled>
             Selecione
@@ -134,8 +187,7 @@ export default function Negociacao({
           className="panel min-w-0"
           onSubmit={(e) => {
             e.preventDefault();
-            if (passo < 2) mudar(passo + 1);
-            else guardar({ ...d, id: d.id || crypto.randomUUID() });
+            if (passo < 3) mudar(passo + 1);
           }}
         >
           <div className="flex items-center gap-3 border-b border-line px-5 py-5 sm:px-7">
@@ -176,6 +228,11 @@ export default function Negociacao({
                   maxLength: 8,
                 })}
                 {lista("tipo", ["Carro", "Moto", "Caminhão"])}
+                <ConsultaFipe
+                  key={d.tipo}
+                  tipo={d.tipo}
+                  aplicar={(v) => set({ ...d, ...v, simulacao: undefined })}
+                />
                 {campo("marca", "Ex. Hyundai")}
                 {campo("modelo", "Versão completa da FIPE")}
                 {campo("ano", "2018", {
@@ -190,11 +247,52 @@ export default function Negociacao({
                 })}
               </>
             )}
+            {passo === 2 && (
+              <>
+                <label>
+                  Base comercial
+                  <select
+                    className="field"
+                    required
+                    value={d.base}
+                    onChange={(e) =>
+                      set({ ...d, base: e.target.value, simulacao: undefined })
+                    }
+                  >
+                    <option value="" disabled>
+                      Selecione
+                    </option>
+                    {bases.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.nome}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Data da cotação
+                  <input
+                    className="field"
+                    type="date"
+                    required
+                    value={d.data}
+                    onChange={(e) =>
+                      set({ ...d, data: e.target.value, simulacao: undefined })
+                    }
+                  />
+                </label>
+                {falha && (
+                  <p role="alert" className="text-danger sm:col-span-2">
+                    {falha}
+                  </p>
+                )}
+              </>
+            )}
             {passo === 2 &&
               Object.entries(campos).map(([k, t]) => (
                 <div key={k} className="min-w-0">
                   <p className="mb-1 text-xs text-muted">{t}</p>
-                  <p className="break-words">{d[k as keyof Dados]}</p>
+                  <p className="break-words">{d[k as keyof typeof campos]}</p>
                 </div>
               ))}
           </div>
@@ -211,11 +309,22 @@ export default function Negociacao({
             ) : (
               <span className="text-xs text-muted">Etapa 1 de 3</span>
             )}
+            {passo === 2 && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() =>
+                  guardar({ ...d, id: d.id || crypto.randomUUID() })
+                }
+              >
+                <Save size={16} />
+                Guardar rascunho
+              </button>
+            )}
             <button type="submit" className="action">
               {passo === 2 ? (
                 <>
-                  <Save size={17} />
-                  Guardar rascunho
+                  Comparar planos <ArrowRight size={17} />
                 </>
               ) : (
                 <>
@@ -230,7 +339,7 @@ export default function Negociacao({
           <h2 className="mb-2 flex items-center gap-2 font-semibold">
             <Info size={18} />
             {
-              ["Antes de começar", "Valor do veículo", "Rascunho temporário"][
+              ["Antes de começar", "Valor do veículo", "Antes de calcular"][
                 passo
               ]
             }
@@ -240,7 +349,7 @@ export default function Negociacao({
               [
                 "Tenha em mãos a placa, a versão do veículo e o valor FIPE.",
                 "Informe o valor da versão e do ano do modelo. O estado de circulação pode ser diferente do estado da placa.",
-                "Confira o celular e a versão do veículo antes de guardar.",
+                "Escolha a base de vendas. A data determina a tabela de preços usada na simulação.",
               ][passo]
             }
           </p>

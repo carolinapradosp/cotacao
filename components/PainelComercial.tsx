@@ -167,7 +167,17 @@ export default function PainelComercial() {
                 >
                   <div className="min-w-0 flex-1 break-words">
                     <strong>{d.nome}</strong>
-                    <p className="text-sm text-muted">{d.placa || d.celular}</p>
+                    <p className="text-sm text-muted">
+                      {d.placa || d.celular}{" "}
+                      {d.simulacao?.resultado.status === "fora_da_tabela"
+                        ? " · Fora da tabela"
+                        : d.simulacao?.resultado.status === "ok"
+                          ? " · " +
+                            d.simulacao.resultado.planos.find(
+                              (p) => p.selecionado,
+                            )?.nome
+                          : ""}
+                    </p>
                   </div>
                   <button
                     className="secondary"
@@ -227,8 +237,9 @@ export default function PainelComercial() {
                   Informe o valor FIPE em reais e confira os dados na revisão.
                 </li>
                 <li>
-                  Guarde o rascunho para retomá-lo nesta aba. Os dados são
-                  apagados ao recarregar a página.
+                  Selecione a base e a data para comparar planos. Escolha um
+                  plano e guarde o rascunho nesta aba. Os dados são apagados ao
+                  recarregar a página.
                 </li>
               </ol>
               <button className="action" onClick={() => navegar(0)}>
