@@ -11,6 +11,7 @@ export default function LogoPrado({
 }: LogoPradoProps) {
   return (
     <Image
+      loading="eager"
       src="/images/prado-seguros.png"
       alt="Prado Seguros"
       width={2001}

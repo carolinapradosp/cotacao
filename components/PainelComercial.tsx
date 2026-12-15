@@ -1,9 +1,13 @@
 "use client";
+import Historico from "./Historico";
+
+import { sair } from "@/app/sessao";
 import { useRef, useState } from "react";
 import {
   Menu,
   X,
   BookOpen,
+  History,
   FolderOpen,
   FilePlus2,
   ChevronRight,
@@ -16,10 +20,10 @@ import {
 import LogoPrado from "./LogoPrado";
 import Negociacao, { type Dados } from "./Negociacao";
 
-const secoes = ["Nova negociação", "Rascunhos", "Guia rápido"];
-const icones = [FilePlus2, FolderOpen, BookOpen];
+const secoes = ["Nova negociação", "Rascunhos", "Histórico", "Guia rápido"];
+const icones = [FilePlus2, FolderOpen, History, BookOpen];
 
-export default function PainelComercial() {
+export default function PainelComercial({ nome }: { nome: string }) {
   const [aba, abrir] = useState(0);
   const [recolhido, recolher] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
@@ -68,7 +72,7 @@ export default function PainelComercial() {
                 onClick={() => navegar(i)}
                 className={[
                   "flex min-h-12 items-center gap-3 rounded-lg px-4 text-sm font-medium",
-                  i === 2 ? "mt-auto mb-6" : "",
+                  i === 3 ? "mt-auto mb-6" : "",
                   aba === i
                     ? "bg-[#1b3b60] text-white"
                     : "text-slate-300 hover:bg-white/10",
@@ -83,6 +87,10 @@ export default function PainelComercial() {
             );
           })}
         </nav>
+        <form action={sair} className="border-t border-white/15 p-4">
+          {!compacta && <p className="truncate text-sm">{nome}</p>}
+          <button className="py-2 text-sm text-teal-200">Sair</button>
+        </form>
       </div>
     );
   }
@@ -219,7 +227,8 @@ export default function PainelComercial() {
               )}
             </>
           )}
-          {aba === 2 && (
+          {aba === 2 && <Historico />}
+          {aba === 3 && (
             <section className="panel mt-6 space-y-5 p-7 leading-relaxed">
               <h2 className="text-xl font-semibold">
                 Como preparar uma negociação
@@ -238,8 +247,8 @@ export default function PainelComercial() {
                 </li>
                 <li>
                   Selecione a base e a data para comparar planos. Escolha um
-                  plano e guarde o rascunho nesta aba. Os dados são apagados ao
-                  recarregar a página.
+                  plano e guarde o rascunho nesta aba. Os rascunhos são apagados
+                  ao recarregar a página.
                 </li>
               </ol>
               <button className="action" onClick={() => navegar(0)}>

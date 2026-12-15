@@ -1,3 +1,4 @@
+import Emissao from "./Emissao";
 import { useEffect, useState } from "react";
 import type { cotar } from "@/lib/cotacoes/motor";
 import type { Entrada } from "@/lib/cotacoes/tipos";
@@ -18,8 +19,8 @@ function centavos(s: string) {
   return Number(inteiro + fracao.padEnd(2, "0"));
 }
 const mensagens: Record<string, string> = {
-  sem_catalogo: "Verifique o arquivo data/dados.json e reinicie o servidor.",
-  acesso_restrito: "A simulação local exige npm run dev.",
+  sem_catalogo: "Confira a importação do catálogo no Supabase.",
+  acesso_restrito: "Sessão encerrada. Entre novamente.",
   entrada_invalida: "Revise os dados do veículo e os valores informados.",
   base_inexistente: "Selecione uma base válida.",
   uf_sem_regional: "Estado sem regional cadastrada.",
@@ -49,6 +50,7 @@ export default function Planos({
   const [erro, aviso] = useState("");
   const [ocupado, aguardar] = useState(true);
 
+  const [confirmada, definir] = useState<Entrada | null>(null);
   function mudar(p: Partial<Ajustes>) {
     aguardar(true);
     aviso("");
@@ -96,7 +98,10 @@ export default function Planos({
         if (controller.signal.aborted) return;
         if (valor.status === "erro")
           aviso(mensagens[valor.codigo] ?? "Revise a simulação.");
-        else resultado(valor);
+        else {
+          resultado(valor);
+          definir(entrada);
+        }
       } catch {
         if (!controller.signal.aborted)
           aviso("Não foi possível calcular. Confira sua conexão.");
@@ -312,8 +317,15 @@ export default function Planos({
           Guardar rascunho
         </button>
       </div>
+      {confirmada &&
+        r &&
+        !ocupado &&
+        !erro &&
+        (r.status === "fora_da_tabela" || a.plano) && (
+          <Emissao dados={d} entrada={confirmada} previa={r} />
+        )}
       <p className="text-xs text-muted">
-        Simulação local. Recarregar a página apaga os rascunhos.
+        Os rascunhos são temporários. As cotações emitidas ficam gravadas.
       </p>
     </section>
   );

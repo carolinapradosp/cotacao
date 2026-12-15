@@ -65,8 +65,8 @@ export default function Negociacao({
         if (!json.bases) {
           avisar(
             json.codigo === "acesso_restrito"
-              ? "Use npm run dev para fazer simulações locais."
-              : "Confira data/dados.json e reinicie o servidor.",
+              ? "Sessão encerrada. Entre novamente."
+              : "Confira o catálogo do Supabase.",
           );
           return;
         }
@@ -354,7 +354,7 @@ export default function Negociacao({
             }
           </p>
           <p className="mt-4 border-t border-teal-700/15 pt-4 text-xs leading-5">
-            Use dados de teste. Recarregar ou fechar esta aba apaga os dados.
+            Recarregar ou fechar esta aba apaga os rascunhos.
           </p>
         </aside>
       </div>

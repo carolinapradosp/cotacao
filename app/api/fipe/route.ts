@@ -1,4 +1,6 @@
+import { perfil } from "@/lib/servidor/banco";
 export async function GET(req: Request) {
+  if (!(await perfil())) return Response.json(null, { status: 401 });
   const path = new URL(req.url).searchParams.get("path") ?? "";
   if (
     !/^(cars|motorcycles|trucks)\/brands(?:\/\d+\/models(?:\/\d+\/years(?:\/\d+-\d+)?)?)?$/.test(
