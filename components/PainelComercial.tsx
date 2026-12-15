@@ -1,4 +1,7 @@
 "use client";
+import Dashboard from "./Dashboard";
+import type { Etapa } from "@/lib/funil";
+import Funil from "./Funil";
 import Historico from "./Historico";
 
 import { sair } from "@/app/sessao";
@@ -6,8 +9,10 @@ import { useRef, useState } from "react";
 import {
   Menu,
   X,
+  LayoutDashboard,
   BookOpen,
   History,
+  Columns3,
   FolderOpen,
   FilePlus2,
   ChevronRight,
@@ -20,8 +25,22 @@ import {
 import LogoPrado from "./LogoPrado";
 import Negociacao, { type Dados } from "./Negociacao";
 
-const secoes = ["Nova negociação", "Rascunhos", "Histórico", "Guia rápido"];
-const icones = [FilePlus2, FolderOpen, History, BookOpen];
+const secoes = [
+  "Início",
+  "Nova negociação",
+  "Rascunhos",
+  "Histórico",
+  "Funil",
+  "Guia rápido",
+];
+const icones = [
+  LayoutDashboard,
+  FilePlus2,
+  FolderOpen,
+  History,
+  Columns3,
+  BookOpen,
+];
 
 export default function PainelComercial({ nome }: { nome: string }) {
   const [aba, abrir] = useState(0);
@@ -30,7 +49,11 @@ export default function PainelComercial({ nome }: { nome: string }) {
   const [rascunhos, salvar] = useState<Dados[]>([]);
   const [atual, editar] = useState<Dados | null>(null);
   const [versao, reiniciar] = useState(0);
-  function navegar(i: number) {
+  const [etapa, selecionar] = useState<Etapa | undefined>();
+  const [iniciado, iniciar] = useState(false);
+  function navegar(i: number, filtro?: Etapa) {
+    if (i === 1) iniciar(true);
+    selecionar(filtro);
     menu.current?.close();
     abrir(i);
     window.scrollTo(0, 0);
@@ -72,7 +95,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
                 onClick={() => navegar(i)}
                 className={[
                   "flex min-h-12 items-center gap-3 rounded-lg px-4 text-sm font-medium",
-                  i === 3 ? "mt-auto mb-6" : "",
+                  i === 5 ? "mt-auto mb-6" : "",
                   aba === i
                     ? "bg-[#1b3b60] text-white"
                     : "text-slate-300 hover:bg-white/10",
@@ -80,7 +103,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
               >
                 <Icon size={20} className={aba === i ? "text-teal-300" : ""} />
                 {!compacta && s}
-                {!compacta && i === 1 && rascunhos.length > 0 && (
+                {!compacta && i === 2 && rascunhos.length > 0 && (
                   <span className="ml-auto">{rascunhos.length}</span>
                 )}
               </button>
@@ -146,23 +169,37 @@ export default function PainelComercial({ nome }: { nome: string }) {
             }).format(new Date())}
           </span>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-7 sm:px-10 sm:py-10">
+        <main
+          className={
+            aba === 4
+              ? "mx-auto max-w-[1800px] px-4 py-7 sm:px-7"
+              : "mx-auto max-w-6xl px-4 py-7 sm:px-10 sm:py-10"
+          }
+        >
           <h1 className="mb-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
             {secoes[aba]}
           </h1>
-          <div hidden={aba !== 0}>
-            <Negociacao
-              key={versao}
-              inicial={atual}
-              guardar={(d) => {
-                salvar((lista) => [d, ...lista.filter((x) => x.id !== d.id)]);
-                editar(null);
-                reiniciar((v) => v + 1);
-                navegar(1);
-              }}
+          {aba === 0 && (
+            <Dashboard
+              nova={() => navegar(1)}
+              funil={(filtro) => navegar(4, filtro)}
             />
+          )}
+          <div hidden={aba !== 1}>
+            {iniciado && (
+              <Negociacao
+                key={versao}
+                inicial={atual}
+                guardar={(d) => {
+                  salvar((lista) => [d, ...lista.filter((x) => x.id !== d.id)]);
+                  editar(null);
+                  reiniciar((v) => v + 1);
+                  navegar(2);
+                }}
+              />
+            )}
           </div>
-          {aba === 1 && (
+          {aba === 2 && (
             <>
               <p className="mb-6 text-sm text-muted">
                 Os rascunhos ficam na memória desta página. Recarregar ou fechar
@@ -198,7 +235,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
                         return;
                       editar(d);
                       reiniciar((v) => v + 1);
-                      navegar(0);
+                      navegar(1);
                     }}
                   >
                     Continuar <ArrowRight size={16} />
@@ -220,15 +257,16 @@ export default function PainelComercial({ nome }: { nome: string }) {
                   <p className="mb-5">
                     Você ainda não guardou nenhum rascunho.
                   </p>
-                  <button className="action" onClick={() => navegar(0)}>
+                  <button className="action" onClick={() => navegar(1)}>
                     Ir para o formulário
                   </button>
                 </div>
               )}
             </>
           )}
-          {aba === 2 && <Historico />}
-          {aba === 3 && (
+          {aba === 3 && <Historico />}
+          {aba === 4 && <Funil filtroInicial={etapa} />}
+          {aba === 5 && (
             <section className="panel mt-6 space-y-5 p-7 leading-relaxed">
               <h2 className="text-xl font-semibold">
                 Como preparar uma negociação
@@ -251,7 +289,7 @@ export default function PainelComercial({ nome }: { nome: string }) {
                   ao recarregar a página.
                 </li>
               </ol>
-              <button className="action" onClick={() => navegar(0)}>
+              <button className="action" onClick={() => navegar(1)}>
                 Voltar ao formulário
               </button>
             </section>
