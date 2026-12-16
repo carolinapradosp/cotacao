@@ -4,9 +4,15 @@ Aplicação para comparar planos, emitir propostas e acompanhar negociações de
 
 **Tecnologias** · Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Zod, Supabase Auth, PostgreSQL, Vitest e PGlite.
 
+## Acesso rápido
+
+[Abrir a aplicação](https://prado-seguros.vercel.app/) · [Consultar o manual ilustrado de cotação (PDF)](docs/Manual-Prado-Seguros.pdf)
+
+O ambiente publicado já tem o catálogo carregado. Para avaliar o sistema pelo navegador, use os acessos de teste fornecidos no formulário de entrega. A configuração do Supabase é necessária apenas para montar um ambiente próprio.
+
 ## Como avaliar a aplicação
 
-Use dados fictícios e os acessos de teste enviados separadamente.
+Use dados fictícios. Para reproduzir o caso P01, escolha a base **Ligados Internos**, a data **14/12/2026** e a UF **SP**. Informe **Hyundai**, modelo **Creta Attitude 1.6 16V Flex Aut.**, ano **2018** e valor FIPE de **R$ 77.829,00**. Sem adicionais ou cupom, o plano Principal custa **R$ 329,05 por mês**, com adesão de **R$ 249,99** e participação de **R$ 5.448,03**.
 
 1. Entre como **vendedor** e abra **Nova negociação**.
 2. Preencha os dados do cliente e do veículo. Use **Consultar FIPE** ou informe os dados manualmente.
