@@ -6,8 +6,8 @@ begin
  insert into public.prado_perfis (id,nome,whatsapp,papel)
  select u.id, p.nome,p.whatsapp,p.papel
  from auth.users u join (values
-('admin@pradoseguros.com.br','Carolina Prado','5511913288205','admin'),
-('vendedor@pradoseguros.com.br','Consultor Prado','5511913288205','vendedor')
+ ('admin@example.com','Administrador','5500000000000','admin'),
+ ('vendedor@example.com','Consultor','5500000000001','vendedor')
  ) as p(email,nome,whatsapp,papel) on lower(u.email)=lower(p.email)
  on conflict (id) do update set nome=excluded.nome,whatsapp=excluded.whatsapp,papel=excluded.papel;
  if not found then raise exception 'Confira os e-mails do Authentication.';end if;
